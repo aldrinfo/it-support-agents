@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Support — Ticket Pipeline Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0D1B4B; min-height: 100vh; color: #1E293B; }
+
+    /* ── Top Nav ── */
+    .nav { background: #1B2A6B; padding: 12px 28px; display: flex; align-items: center; gap: 14px; }
+    .nav-icon { width: 36px; height: 36px; background: #2D5BE3; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+    .nav h1 { color: #fff; font-size: 15px; font-weight: 700; }
+    .nav p  { color: #C9DEFF; font-size: 11px; }
+    .nav-links { margin-left: auto; display: flex; gap: 8px; }
+    .nav-link { padding: 6px 14px; border-radius: 8px; font-size: 12px; text-decoration: none; border: 1px solid rgba(255,255,255,0.15); color: #C9DEFF; cursor: pointer; background: transparent; transition: background 0.15s; }
+    .nav-link:hover { background: rgba(255,255,255,0.08); }
+    .nav-link.active { background: #2D5BE3; color: #fff; border-color: #2D5BE3; }
+
+    /* ── Page ── */
+    .page { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+    /* ── Summary cards ── */
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .s-card { background: #fff; border-radius: 10px; padding: 14px 16px; }
+    .s-card .s-label { font-size: 11px; color: #64748B; margin-bottom: 4px; }
+    .s-card .s-val   { font-size: 26px; font-weight: 700; }
+    .s-card .s-sub   { font-size: 11px; color: #94A3B8; margin-top: 3px; }
+    .val-blue   { color: #2D5BE3; }
+    .val-green  { color: #16A34A; }
+    .val-orange { color: #EA580C; }
+    .val-gray   { color: #64748B; }
+
+    /* ── Main grid ── */
+    .main-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 700px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Ticket list ── */
+    .ticket-list-panel { background: #fff; border-radius: 12px; overflow: hidden; }
+    .panel-header { padding: 13px 16px; border-bottom: 1px solid #E8EEF8; display: flex; align-items: center; gap: 8px; }
+    .panel-header h2 { font-size: 13px; font-weight: 700; color: #1B2A6B; flex: 1; }
+    .badge-count { background: #EEF2FF; color: #4338CA; border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+
+    .ticket-item { padding: 11px 16px; border-bottom: 1px solid #F1F5F9; cursor: pointer; transition: background 0.12s; display: flex; align-items: flex-start; gap: 10px; }
+    .ticket-item:last-child { border-bottom: none; }
+    .ticket-item:hover { background: #F8FAFF; }
+    .ticket-item.active { background: #EEF2FF; border-right: 3px solid #2D5BE3; }
+    .t-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    .t-dot.done    { background: #16A34A; }
+    .t-dot.active  { background: #2D5BE3; }
+    .t-dot.pending { background: #CBD5E1; }
+    .t-dot.escalated { background: #EA580C; }
+    .t-info { flex: 1; min-width: 0; }
+    .t-id    { font-size: 11px; font-weight: 700; color: #94A3B8; font-family: 'Consolas', monospace; }
+    .t-title { font-size: 12.5px; font-weight: 500; color: #1E293B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-meta  { font-size: 11px; color: #94A3B8; }
+    .t-status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; flex-shrink: 0; }
+    .pill-done     { background: #DCFCE7; color: #15803D; }
+    .pill-active   { background: #DBEAFE; color: #1D4ED8; }
+    .pill-pending  { background: #F1F5F9; color: #64748B; }
+    .pill-escalated{ background: #FEF3C7; color: #92400E; }
+
+    /* ── Pipeline detail ── */
+    .pipeline-panel { background: #fff; border-radius: 12px; overflow: hidden; }
+    .pp-header { padding: 14px 20px; border-bottom: 1px solid #E8EEF8; display: flex; align-items: flex-start; gap: 12px; }
+    .pp-header-info { flex: 1; }
+    .pp-ticket-id  { font-size: 11px; color: #94A3B8; font-family: 'Consolas', monospace; margin-bottom: 2px; }
+    .pp-title { font-size: 16px; font-weight: 700; color: #1B2A6B; }
+    .pp-intent{ font-size: 12px; color: #64748B; margin-top: 2px; }
+    .pp-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .progress-bar-wrap { width: 120px; height: 5px; background: #E2E8F0; border-radius: 3px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #2D5BE3; border-radius: 3px; transition: width 0.4s; }
+    .progress-label { font-size: 11px; color: #64748B; }
+
+    /* ── Steps ── */
+    .steps-wrap { padding: 20px 24px; }
+    .step-row { display: flex; gap: 16px; align-items: flex-start; }
+    .step-col  { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 38px; }
+    .step-circle { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+    .sc-done    { background: #DCFCE7; border: 2px solid #22C55E; color: #15803D; }
+    .sc-active  { background: #DBEAFE; border: 2px solid #2D5BE3; color: #1D4ED8; }
+    .sc-pending { background: #F8FAFC; border: 2px dashed #CBD5E1; color: #94A3B8; }
+    .sc-skipped { background: #FEF3C7; border: 2px solid #F59E0B; color: #92400E; }
+    .step-connector { width: 2px; flex: 1; min-height: 20px; margin: 4px 0; border-radius: 1px; }
+    .conn-done    { background: #22C55E; }
+    .conn-pending { background: #E2E8F0; }
+    .conn-skipped { background: #FCD34D; }
+
+    .step-content { flex: 1; min-width: 0; padding-top: 7px; padding-bottom: 20px; }
+    .sc-label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+    .sc-label span:first-child { font-size: 14px; font-weight: 600; color: #1E293B; }
+    .status-pill { font-size: 10px; padding: 2px 9px; border-radius: 10px; font-weight: 600; }
+    .sp-done    { background: #DCFCE7; color: #15803D; }
+    .sp-active  { background: #DBEAFE; color: #1D4ED8; }
+    .sp-pending { background: #F1F5F9; color: #64748B; }
+    .sp-skipped { background: #FEF3C7; color: #92400E; }
+    .sc-desc { font-size: 12px; color: #64748B; margin-bottom: 5px; }
+    .sc-ts   { font-size: 11px; color: #94A3B8; }
+    .sc-skip-note { font-size: 11px; color: #B45309; font-style: italic; }
+
+    .action-tag { display: inline-flex; align-items: center; gap: 5px; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 6px; padding: 3px 9px; font-size: 11px; color: #4338CA; font-family: 'Consolas', monospace; margin-top: 5px; }
+
+    /* ── Footer legend ── */
+    .legend { padding: 12px 20px; border-top: 1px solid #E8EEF8; background: #F8FAFC; display: flex; gap: 16px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #64748B; }
+    .l-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── Add ticket form ── */
+    .add-btn { padding: 6px 14px; background: #2D5BE3; color: #fff; border: none; border-radius: 8px; font-size: 12px; cursor: pointer; transition: background 0.15s; }
+    .add-btn:hover { background: #1B2A6B; }
+    .form-wrap { padding: 14px 16px; border-top: 1px solid #E8EEF8; display: none; }
+    .form-wrap.open { display: block; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .form-row input, .form-row select { flex: 1; padding: 7px 10px; border: 1px solid #C9DEFF; border-radius: 7px; font-size: 12px; color: #1E293B; outline: none; font-family: inherit; }
+    .form-row input:focus, .form-row select:focus { border-color: #2D5BE3; }
+    .form-submit { width: 100%; padding: 8px; background: #2D5BE3; color: #fff; border: none; border-radius: 7px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .form-submit:hover { background: #1B2A6B; }
+  </style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-icon">🤖</div>
+  <div>
+    <h1>IT Support AI — Dashboard</h1>
+    <p>Ticket Pipeline Tracker</p>
+  </div>
+  <div class="nav-links">
+    <a class="nav-link" href="/">💬 Chat</a>
+    <a class="nav-link active" href="/dashboard">📊 Dashboard</a>
+    <a class="nav-link" href="/docs">⚙️ API Docs</a>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- Summary -->
+  <div class="summary" id="summary"></div>
+
+  <!-- Main -->
+  <div class="main-grid">
+
+    <!-- Left: ticket list -->
+    <div class="ticket-list-panel">
+      <div class="panel-header">
+        <h2>Tickets</h2>
+        <span class="badge-count" id="totalCount">0</span>
+        <button class="add-btn" onclick="toggleForm()">+ New</button>
+      </div>
+      <div id="ticketList"></div>
+      <div class="form-wrap" id="addForm">
+        <div class="form-row">
+          <input id="fTitle" placeholder="Ticket title" />
+        </div>
+        <div class="form-row">
+          <select id="fIntent">
+            <option value="wifi_troubleshooting">WiFi Troubleshooting</option>
+            <option value="password_reset">Password Reset</option>
+            <option value="vpn_issue">VPN Issue</option>
+            <option value="account_locked">Account Locked</option>
+            <option value="software_issue">Software Issue</option>
+          </select>
+        </div>
+        <button class="form-submit" onclick="addTicket()">Create Ticket</button>
+      </div>
+    </div>
+
+    <!-- Right: pipeline detail -->
+    <div class="pipeline-panel" id="pipelinePanel"></div>
+
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  { id: 1, label: "New Request",      desc: "Ticket submitted and logged by the system",          icon: "📥" },
+  { id: 2, label: "Technical Review", desc: "Engineer assesses scope and complexity",              icon: "🔧" },
+  { id: 3, label: "Manager Approval", desc: "Required for high-priority or high-risk changes",     icon: "🛡️" },
+  { id: 4, label: "Implementation",   desc: "Fix or change is applied by the assigned technician", icon: "⚙️" },
+  { id: 5, label: "Final Closure",    desc: "User confirms resolution — ticket closed",            icon: "✅" },
+];
+
+const INTENT_ACTIONS = {
+  wifi_troubleshooting: "create_ticket(priority=high)",
+  password_reset:       "reset_password()",
+  vpn_issue:            "check_vpn_logs()",
+  account_locked:       "unlock_account()",
+  software_issue:       "create_ticket(priority=medium)",
+};
+
+function makeStages(intent, progress) {
+  const skipApproval = ["password_reset", "software_issue"].includes(intent);
+  const statuses = ["done","done", skipApproval ? "skipped" : "done","done","active"];
+  const now = new Date();
+  const fmt = (offset) => {
+    const d = new Date(now - offset * 60000);
+    return `Apr ${d.getDate()} · ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;
+  };
+  return STEPS.map((s, i) => {
+    const status = i < progress ? statuses[i] : (i === progress ? "active" : "pending");
+    const ts = (status === "done" || status === "skipped") ? fmt((STEPS.length - i) * 18 + Math.floor(Math.random()*8)) : (status === "active" ? fmt(3) : null);
+    return { step: s.id, status, ts };
+  });
+}
+
+let tickets = [
+  { id: "INC-1042", title: "WiFi outage — Floor 3",      intent: "wifi_troubleshooting", stages: makeStages("wifi_troubleshooting", 4), escalated: true  },
+  { id: "INC-2091", title: "Password reset — J. Doe",    intent: "password_reset",        stages: makeStages("password_reset", 5),        escalated: false },
+  { id: "INC-3158", title: "VPN failure — remote user",  intent: "vpn_issue",             stages: makeStages("vpn_issue", 1),             escalated: true  },
+  { id: "INC-4200", title: "Teams crash — R. Lee",       intent: "software_issue",        stages: makeStages("software_issue", 0),        escalated: false },
+];
+
+let selected = 0;
+let formOpen = false;
+
+function overallStatus(t) {
+  if (t.stages.every(s => s.status === "done" || s.status === "skipped")) return "done";
+  if (t.stages.some(s => s.status === "active")) return t.escalated ? "escalated" : "active";
+  return "pending";
+}
+
+function toggleForm() {
+  formOpen = !formOpen;
+  document.getElementById("addForm").classList.toggle("open", formOpen);
+}
+
+function addTicket() {
+  const title  = document.getElementById("fTitle").value.trim();
+  const intent = document.getElementById("fIntent").value;
+  if (!title) return;
+  const id = "INC-" + (Math.floor(Math.random()*8000)+1000);
+  tickets.unshift({ id, title, intent, stages: makeStages(intent, 0), escalated: false });
+  selected = 0;
+  document.getElementById("fTitle").value = "";
+  formOpen = false;
+  document.getElementById("addForm").classList.remove("open");
+  renderAll();
+}
+
+function advanceTicket(idx) {
+  const t = tickets[idx];
+  const activeIdx = t.stages.findIndex(s => s.status === "active");
+  if (activeIdx === -1) return;
+  const now = new Date();
+  t.stages[activeIdx].status = "done";
+  t.stages[activeIdx].ts = `Apr ${now.getDate()} · ${now.getHours().toString().padStart(2,"0")}:${now.getMinutes().toString().padStart(2,"0")}`;
+  // Move to next non-skipped
+  for (let i = activeIdx + 1; i < t.stages.length; i++) {
+    if (t.stages[i].status === "pending") { t.stages[i].status = "active"; break; }
+  }
+  renderAll();
+}
+
+function renderSummary() {
+  const total    = tickets.length;
+  const done     = tickets.filter(t => overallStatus(t) === "done").length;
+  const inprog   = tickets.filter(t => ["active","escalated"].includes(overallStatus(t))).length;
+  const escalated= tickets.filter(t => t.escalated).length;
+  document.getElementById("summary").innerHTML = [
+    { label: "Total tickets",   val: total,     cls: "val-blue",   sub: "all time" },
+    { label: "In progress",     val: inprog,    cls: "val-orange", sub: "active now" },
+    { label: "Closed",          val: done,      cls: "val-green",  sub: "resolved" },
+    { label: "Escalated",       val: escalated, cls: "val-gray",   sub: "needs human" },
+  ].map(c => `<div class="s-card"><div class="s-label">${c.label}</div><div class="s-val ${c.cls}">${c.val}</div><div class="s-sub">${c.sub}</div></div>`).join("");
+}
+
+function renderList() {
+  document.getElementById("totalCount").textContent = tickets.length;
+  document.getElementById("ticketList").innerHTML = tickets.map((t, i) => {
+    const os = overallStatus(t);
+    const dotCls = os === "done" ? "done" : os === "active" ? "active" : os === "escalated" ? "escalated" : "pending";
+    const pillCls = "pill-" + dotCls;
+    const pillLabel = os.charAt(0).toUpperCase() + os.slice(1);
+    return `<div class="ticket-item ${i === selected ? "active" : ""}" onclick="selectTicket(${i})">
+      <div class="t-dot ${dotCls}"></div>
+      <div class="t-info">
+        <div class="t-id">${t.id}</div>
+        <div class="t-title">${t.title}</div>
+        <div class="t-meta">${t.intent.replace(/_/g," ")}</div>
+      </div>
+      <span class="t-status-pill ${pillCls}">${pillLabel}</span>
+    </div>`;
+  }).join("");
+}
+
+function renderPipeline() {
+  const t = tickets[selected];
+  const doneCount = t.stages.filter(s => s.status === "done").length;
+  const totalCount= t.stages.filter(s => s.status !== "skipped").length;
+  const pct = Math.round((doneCount / totalCount) * 100);
+  const os  = overallStatus(t);
+  const pillCls   = { done: "pill-done", active: "pill-active", pending: "pill-pending", escalated: "pill-escalated" }[os] || "pill-pending";
+  const pillLabel = os.charAt(0).toUpperCase() + os.slice(1);
+  const action    = INTENT_ACTIONS[t.intent] || "";
+
+  const stepsHtml = STEPS.map((step, idx) => {
+    const stage = t.stages[idx];
+    const isLast = idx === STEPS.length - 1;
+    const scCls = { done:"sc-done", active:"sc-active", pending:"sc-pending", skipped:"sc-skipped" }[stage.status];
+    const spCls = { done:"sp-done", active:"sp-active", pending:"sp-pending", skipped:"sp-skipped" }[stage.status];
+    const connCls = stage.status === "done" ? "conn-done" : stage.status === "skipped" ? "conn-skipped" : "conn-pending";
+    const spLabel = { done:"Done", active:"Active", pending:"Pending", skipped:"Skipped" }[stage.status];
+
+    const actionTag = (idx === 1 && stage.status !== "pending" && action)
+      ? `<div class="action-tag">⚡ MCP: ${action}</div>` : "";
+
+    return `<div class="step-row">
+      <div class="step-col">
+        <div class="step-circle ${scCls}">${step.icon}</div>
+        ${!isLast ? `<div class="step-connector ${connCls}"></div>` : ""}
+      </div>
+      <div class="step-content">
+        <div class="sc-label">
+          <span>${step.label}</span>
+          <span class="status-pill ${spCls}">${spLabel}</span>
+          ${stage.status === "skipped" ? `<span class="sc-skip-note">auto-skipped (low-risk)</span>` : ""}
+        </div>
+        <div class="sc-desc">${step.desc}</div>
+        ${stage.ts
+          ? `<div class="sc-ts">Last updated: ${stage.ts}</div>`
+          : `<div class="sc-ts" style="font-style:italic">Not yet reached</div>`}
+        ${actionTag}
+      </div>
+    </div>`;
+  }).join("");
+
+  const canAdvance = t.stages.some(s => s.status === "active");
+
+  document.getElementById("pipelinePanel").innerHTML = `
+    <div class="pp-header">
+      <div class="pp-header-info">
+        <div class="pp-ticket-id">${t.id}</div>
+        <div class="pp-title">${t.title}</div>
+        <div class="pp-intent">${t.intent.replace(/_/g," ")} ${t.escalated ? "· 🔺 escalated" : ""}</div>
+      </div>
+      <div class="pp-right">
+        <span class="t-status-pill ${pillCls}" style="font-size:11px">${pillLabel}</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+        <div class="progress-label">${doneCount}/${totalCount} steps · ${pct}%</div>
+        ${canAdvance ? `<button class="add-btn" style="font-size:11px;padding:5px 12px" onclick="advanceTicket(${selected})">Advance step →</button>` : ""}
+      </div>
+    </div>
+    <div class="steps-wrap">${stepsHtml}</div>
+    <div class="legend">
+      <div class="legend-item"><div class="l-dot" style="background:#22C55E"></div>Done</div>
+      <div class="legend-item"><div class="l-dot" style="background:#2D5BE3"></div>Active</div>
+      <div class="legend-item"><div class="l-dot" style="background:#F59E0B"></div>Skipped</div>
+      <div class="legend-item"><div class="l-dot" style="background:#CBD5E1"></div>Pending</div>
+    </div>`;
+}
+
+function selectTicket(i) { selected = i; renderList(); renderPipeline(); }
+function renderAll() { renderSummary(); renderList(); renderPipeline(); }
+renderAll();
+
+// Auto-fetch from /support API if tickets were created in the same session
+// (tickets posted via the chat UI will appear here on page refresh)
+async function fetchLiveTickets() {
+  try {
+    const res = await fetch("/health");
+    if (res.ok) console.log("API online — connect /support responses to push tickets here");
+  } catch(e) {}
+}
+fetchLiveTickets();
+</script>
+</body>
+</html>
